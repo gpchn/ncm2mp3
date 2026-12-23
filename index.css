@@ -1,0 +1,939 @@
+/* =========================================================================
+   NCM 转 MP3 —— 样式表
+
+   形态：嵌在 uTools 面板里的小程序，约 800×540，不是网页。
+   因此遵循三条取舍：
+     1. 不做常驻顶栏。uTools 自带标签页标题，再画一个是浪费 60px。
+     2. 标题/副标题/投放区属于「空状态」，有结果后整体让位给列表。
+     3. 所有操作收在底部一行，不再散成多个工具条。
+   省下来的高度全部让给更大的字号和更宽松的点击区域。
+
+   视觉方向：暖中性浅底 + 白卡片 + 近黑文字 + 琥珀强调。
+   刻意不用蓝紫渐变——那是模板感最强的配色；这里靠扁平色、字号层级和
+   留白建立观感，强调色只出现在「主行动」和「状态」两处。
+
+   只保留一套配色（color-scheme: light）：滚动条、阴影、遮罩只需维护一份，
+   不会出现「某个主题没对齐」的漏洞。正文对比度均 ≥4.5:1（已逐组合校验）。
+   ========================================================================= */
+
+/* =========================================================================
+   1. 令牌
+   ========================================================================= */
+:root {
+    color-scheme: light;
+
+    --sp-1: 4px;
+    --sp-2: 8px;
+    --sp-3: 12px;
+    --sp-4: 16px;
+    --sp-5: 24px;
+
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 14px;
+    --r-pill: 999px;
+
+    --fs-11: 13px;
+    --fs-12: 14px;
+    --fs-13: 15px;
+    --fs-14: 16px;
+    --fs-lead: 20px;
+
+    --dur-fast: 120ms;
+    --dur-base: 180ms;
+    --dur-slow: 260ms;
+    --ease: cubic-bezier(0.2, 0, 0.15, 1);
+
+    --cover: 78px;
+    --op: 40px;
+    --tap: 48px;
+    --control: 42px;
+
+    --font:
+        "Inter", "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC",
+        "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --font-mono:
+        "JetBrains Mono", "Cascadia Mono", "SF Mono", Consolas, ui-monospace,
+        monospace;
+
+    /* ======================= 唯一配色 =======================
+       暖中性浅底 + 白卡片 + 近黑文字 + 琥珀强调。
+       方向取自 ui-ux-pro-max 的 Architecture/Interior 配色
+       （minimal black + accent gold）：近黑文字、克制底色、金色只做点缀。 */
+    --bg-a: #efece6;
+    --bg-b: #e4e0d8;
+
+    --surface: #ffffff;
+    --surface-2: #f6f4f0;
+    --surface-sunken: #ebe8e1;
+    --surface-glass: rgba(255, 255, 255, 0.82);
+    --surface-hover: rgba(27, 26, 24, 0.05);
+
+    --border: #e0dcd3;
+    --border-strong: #c4bfb4;
+
+    --text: #1b1a18;
+    --text-2: #4f4b45;
+    --text-3: #6b6760;
+
+    /* 琥珀：只用于主行动与焦点，不做装饰 */
+    --accent: #a16207;
+    --accent-hover: #8a5106;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(161, 98, 7, 0.1);
+
+    --success: #2f7d4f;
+    --danger: #b3372a;
+    --danger-soft: rgba(179, 55, 42, 0.07);
+    --danger-border: #e8bfb7;
+
+    --track: #e4e0d8;
+    --focus: #a16207;
+
+    --shadow-1: 0 1px 2px rgba(27, 26, 24, 0.06);
+    --shadow-2:
+        0 2px 4px rgba(27, 26, 24, 0.05), 0 10px 26px rgba(27, 26, 24, 0.09);
+    --shadow-3: 0 14px 44px rgba(27, 26, 24, 0.2);
+    --scrim: rgba(27, 26, 24, 0.42);
+    --toast-offset: var(--sp-4);
+}
+
+/* 只保留一套配色：深炭灰面板 + 白色卡片 + 琥珀强调。
+   不做暗色主题，避免两套底色下滚动条 / 阴影 / 遮罩各自为政。 */
+
+/* =========================================================================
+   2. 基础
+   ========================================================================= */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: var(--fs-13);
+    line-height: 1.55;
+    color: var(--text);
+    background-image: linear-gradient(150deg, var(--bg-a), var(--bg-b));
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+p {
+    margin: 0;
+}
+
+ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+svg {
+    width: 1em;
+    height: 1em;
+    flex: none;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--r-sm);
+}
+
+.tnum {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+}
+
+/* =========================================================================
+   2.1 滚动条
+
+只用伪元素，显式挂在真正会滚动的容器上，不走通配选择符、不走 CSS 变量：
+     · 写 scrollbar-width / scrollbar-color 会让 Chromium 121+ 接管渲染
+       并禁用伪元素，滚动条退化成一整块原生灰条
+     · 通配 *::-webkit-scrollbar 不可靠
+     · 变量在伪元素里可能解析失败
+   所以这里全部写死。2px 透明边框内缩：10px 槽里只有 6px 可见。
+   滑块与底色对比度 ≥3:1（WCAG 1.4.11）。
+   ========================================================================= */
+.appbody::-webkit-scrollbar,
+.dialog::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+
+.appbody::-webkit-scrollbar-track,
+.appbody::-webkit-scrollbar-corner,
+.dialog::-webkit-scrollbar-track,
+.dialog::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* 去掉上下箭头按钮，否则滚动条显得又粗又糙 */
+.appbody::-webkit-scrollbar-button,
+.dialog::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* 面板与卡片都是浅色，滑块统一用暖深灰即可，无需再分两组 */
+.dialog::-webkit-scrollbar-thumb,
+.appbody::-webkit-scrollbar-thumb {
+  background-color: #8a857c;
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+.dialog::-webkit-scrollbar-thumb:hover,
+.appbody::-webkit-scrollbar-thumb:hover {
+  background-color: #6b6760;
+}
+
+/* =========================================================================
+   3. 外壳：单列，主体滚动，操作行固定在底部（普通流内，不遮挡焦点）
+   ========================================================================= */
+.app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.appbody {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--sp-3);
+    min-height: 0;
+    padding: var(--sp-4);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--sp-4);
+}
+
+/* =========================================================================
+   4. 投放区
+   默认（已有文件）：顶部一行，克制不占空间
+   .is-open（无文件）：flex:1 铺满整个内容区，做成最大的投放靶
+   ========================================================================= */
+.dropzone {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--sp-2) var(--sp-4);
+    align-items: center;
+    justify-content: center;
+    padding: var(--sp-4);
+    text-align: center;
+    cursor: pointer;
+    background: var(--surface-glass);
+    border: 1.5px dashed var(--border-strong);
+    border-radius: var(--r-lg);
+    transition:
+        border-color var(--dur-base) var(--ease),
+        background-color var(--dur-base) var(--ease),
+        box-shadow var(--dur-base) var(--ease);
+}
+
+.dropzone.is-open {
+    flex: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    justify-content: center;
+    padding: var(--sp-5);
+}
+
+.dropzone:hover {
+    border-color: var(--accent);
+}
+
+.dropzone.is-drag {
+    border-color: var(--accent);
+    border-style: solid;
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.dropzone.is-error {
+    cursor: default;
+    border-style: solid;
+    border-color: var(--danger-border);
+    background: var(--danger-soft);
+}
+
+/* 大图标只在铺满状态出现，收起时隐藏以保持单行 */
+.dropzone__art {
+    display: none;
+}
+
+.dropzone.is-open .dropzone__art {
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    margin-bottom: var(--sp-3);
+    font-size: 36px;
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 22px;
+}
+
+/* 主行动：全界面唯一的强调色，扁平不渐变 */
+.dropzone__lead {
+    display: inline-flex;
+    gap: var(--sp-2);
+    align-items: center;
+    padding: var(--sp-3) var(--sp-5);
+    font-size: var(--fs-14);
+    font-weight: 600;
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-radius: var(--r-pill);
+    box-shadow: var(--shadow-1);
+    transition:
+        background-color var(--dur-base) var(--ease),
+        box-shadow var(--dur-base) var(--ease);
+}
+
+.dropzone:hover .dropzone__lead {
+    background: var(--accent-hover);
+    box-shadow: var(--shadow-2);
+}
+
+.dropzone__lead svg {
+    font-size: 19px;
+}
+
+.dropzone__alt {
+    font-size: var(--fs-13);
+    color: var(--text-2);
+}
+
+.dropzone__tags {
+    font-size: var(--fs-11);
+    line-height: 1.6;
+    color: var(--text-3);
+}
+
+/* =========================================================================
+   5. 进度
+   ========================================================================= */
+.progress {
+    flex: none;
+    padding: var(--sp-3) var(--sp-4);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-1);
+}
+
+.progress__head {
+    display: flex;
+    gap: var(--sp-3);
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: var(--sp-2);
+    font-size: var(--fs-12);
+    color: var(--text-2);
+}
+
+.progress__count {
+    color: var(--text-3);
+}
+
+.progress__track {
+    height: 8px;
+    overflow: hidden;
+    background: var(--track);
+    border-radius: var(--r-pill);
+}
+
+.progress__fill {
+    width: 0;
+    height: 100%;
+    background: var(--accent);
+    border-radius: inherit;
+    transition: width var(--dur-slow) var(--ease);
+}
+
+/* =========================================================================
+   6. 结果列表
+   ========================================================================= */
+.result {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+}
+
+.cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+}
+
+.item {
+    position: relative;
+    display: flex;
+    gap: var(--sp-3);
+    align-items: center;
+    padding: var(--sp-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-1);
+    transition:
+        border-color var(--dur-base) var(--ease),
+        box-shadow var(--dur-base) var(--ease);
+}
+
+.item:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-2);
+}
+
+.item.is-done {
+    border-left: 3px solid var(--success);
+}
+
+.item.is-error {
+    border-color: var(--danger-border);
+    background: var(--danger-soft);
+}
+
+/* 进行中：用中性底 + 左侧强调条。琥珀底会被误读成「警告」 */
+.item.is-running {
+    border-left: 3px solid var(--accent);
+    background: var(--surface-2);
+}
+
+/* 封面 */
+.item__cover {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--cover);
+    height: var(--cover);
+    overflow: hidden;
+    font-size: 30px;
+    color: var(--text-3);
+    background: var(--surface-sunken);
+    border-radius: var(--r-sm);
+}
+
+.item__cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.item__cover::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 45%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.25),
+        transparent
+    );
+    opacity: 0;
+    pointer-events: none;
+}
+
+.item.is-running .item__cover::after {
+    opacity: 1;
+    animation: sweep 1.15s var(--ease) infinite;
+}
+
+.item.is-running .item__cover-fallback {
+    opacity: 0.35;
+}
+
+@keyframes sweep {
+    from {
+        transform: translateX(-120%);
+    }
+    to {
+        transform: translateX(340%);
+    }
+}
+
+/* 主体 */
+.item__body {
+    flex: 1;
+    min-width: 0;
+}
+
+.item__title {
+    overflow: hidden;
+    font-size: var(--fs-14);
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.item__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--sp-2);
+    margin-top: 2px;
+    font-size: var(--fs-12);
+    color: var(--text-3);
+}
+
+.item__meta > span:not(:last-child)::after {
+    content: "·";
+    margin-left: var(--sp-2);
+    color: var(--border-strong);
+}
+
+.item__error {
+    display: flex;
+    gap: var(--sp-2);
+    margin-top: var(--sp-2);
+    font-size: var(--fs-12);
+    line-height: 1.5;
+    color: var(--danger);
+}
+
+.item__error::before {
+    content: "!";
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--danger);
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+}
+
+.item__audio {
+    display: block;
+    width: 100%;
+    height: 38px;
+    margin-top: var(--sp-2);
+    accent-color: var(--accent);
+}
+
+/* 操作区 */
+.item__ops {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: var(--sp-2);
+}
+
+.item__op {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--op);
+    height: var(--op);
+    font-size: 19px;
+    color: var(--text-2);
+    text-decoration: none;
+    cursor: pointer;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    transition:
+        color var(--dur-fast) var(--ease),
+        background-color var(--dur-fast) var(--ease),
+        border-color var(--dur-fast) var(--ease);
+}
+
+/* 视觉 --op，实际可点区域扩到 --tap */
+.item__op::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--tap) - var(--op)) / -2);
+}
+
+.item__op:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+.item__op--del:hover {
+    color: var(--danger);
+    border-color: var(--danger-border);
+}
+
+.item:not(.is-done) .item__op--dl {
+    display: none;
+}
+
+/* =========================================================================
+   7. 底部操作行
+   ========================================================================= */
+.toolbar {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--sp-2) var(--sp-3);
+    align-items: center;
+    padding: var(--sp-3) var(--sp-4);
+    background: var(--surface-glass);
+    border-top: 1px solid var(--border);
+}
+
+.toolbar__summary {
+    font-size: var(--fs-12);
+    color: var(--text-2);
+}
+
+.toolbar__btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-2);
+    align-items: center;
+    margin-left: auto;
+}
+
+/* =========================================================================
+   8. 按钮
+   ========================================================================= */
+.btn {
+    display: inline-flex;
+    gap: var(--sp-2);
+    align-items: center;
+    justify-content: center;
+    min-height: var(--control);
+    padding: 0 var(--sp-4);
+    font: inherit;
+    font-size: var(--fs-12);
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    cursor: pointer;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+    transition:
+        background-color var(--dur-fast) var(--ease),
+        border-color var(--dur-fast) var(--ease),
+        color var(--dur-fast) var(--ease);
+}
+
+.btn svg {
+    font-size: 17px;
+}
+
+.btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--surface-hover);
+}
+
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.btn--primary {
+    color: var(--accent-ink);
+    background: var(--accent);
+    border-color: transparent;
+}
+
+.btn--primary:hover:not(:disabled) {
+    color: var(--accent-ink);
+    background: var(--accent-hover);
+    border-color: transparent;
+}
+
+/* 底栏按钮一律同级：唯一的实心强调留给投放条的主行动 */
+.toolbar .btn--primary {
+    color: var(--text);
+    background: var(--surface);
+    border-color: var(--border-strong);
+}
+
+.toolbar .btn--primary:hover:not(:disabled) {
+    color: var(--text);
+    background: var(--surface-hover);
+    border-color: transparent;
+}
+
+.btn--danger {
+    color: var(--danger);
+    border-color: var(--danger-border);
+    background: var(--danger-soft);
+}
+
+.btn--danger:hover:not(:disabled) {
+    color: #fff;
+    background: var(--danger);
+    border-color: transparent;
+}
+
+.btn--ghost {
+    color: var(--text-2);
+    background: transparent;
+    border-color: transparent;
+}
+
+.btn--ghost:hover:not(:disabled) {
+    color: var(--text);
+    background: var(--surface-2);
+    border-color: transparent;
+}
+
+.iconbtn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--control);
+    height: var(--control);
+    font-size: 21px;
+    color: var(--text-2);
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    transition:
+        color var(--dur-fast) var(--ease),
+        background-color var(--dur-fast) var(--ease),
+        border-color var(--dur-fast) var(--ease);
+}
+
+.iconbtn:hover {
+    color: var(--text);
+    background: var(--surface-hover);
+    border-color: var(--border);
+}
+
+/* =========================================================================
+   9. 设置弹窗
+   ========================================================================= */
+.dialog {
+    width: min(440px, calc(100vw - 32px));
+    /* uTools 面板可能很矮，弹窗必须自己滚动而不是溢出被截断 */
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    box-shadow: var(--shadow-3);
+}
+
+/* 表单内边距改到 dialog 上，滚动时内容不会贴边 */
+.dialog__form {
+    padding: var(--sp-5);
+}
+
+.dialog::backdrop {
+    background: var(--scrim);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+}
+
+.dialog__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-4);
+}
+
+.dialog__title {
+    /* 标题在滚动时吸顶，避免设置项滚走后失去上下文 */
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    margin: calc(var(--sp-5) * -1) calc(var(--sp-5) * -1) 0;
+    padding: var(--sp-4) var(--sp-5);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    font-size: var(--fs-lead);
+    font-weight: 600;
+}
+
+.dialog__hint {
+    padding: var(--sp-2) var(--sp-3);
+    font-size: var(--fs-11);
+    line-height: 1.7;
+    color: var(--text-2);
+    background: var(--surface-2);
+    border-radius: var(--r-sm);
+}
+
+.dialog__actions {
+    display: flex;
+    gap: var(--sp-2);
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-1);
+}
+
+.field__label {
+    font-size: var(--fs-12);
+    font-weight: 500;
+    color: var(--text-2);
+}
+
+.field__control {
+    width: 100%;
+    min-height: var(--control);
+    padding: 0 var(--sp-3);
+    font: inherit;
+    font-size: var(--fs-13);
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--r-sm);
+}
+
+.field__control:hover {
+    border-color: var(--accent);
+}
+
+select.field__control {
+    cursor: pointer;
+}
+
+/* =========================================================================
+   10. 轻提示
+   ========================================================================= */
+.toasts {
+    position: fixed;
+    bottom: var(--toast-offset);
+    left: 50%;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+    align-items: center;
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+/* 提示浮在深色面板上，自身必须够亮 */
+.toast {
+    max-width: min(460px, calc(100vw - 32px));
+    padding: var(--sp-3) var(--sp-4);
+    font-size: var(--fs-12);
+    color: #1b1a18;
+    text-align: center;
+    background: #f6f4ef;
+    border-radius: var(--r-pill);
+    box-shadow: var(--shadow-3);
+    opacity: 0;
+    animation: toast-in var(--dur-base) var(--ease) forwards;
+}
+
+.toast--ok {
+    color: #fff;
+    background: #2f7d4f;
+}
+
+.toast--err {
+    color: #fff;
+    background: #b3372a;
+}
+
+.toast.is-out {
+    animation: toast-out var(--dur-base) var(--ease) forwards;
+}
+
+@keyframes toast-in {
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes toast-out {
+    to {
+        opacity: 0;
+    }
+}
+
+/* =========================================================================
+   11. 窄面板（uTools 可被拖得很窄）
+   ========================================================================= */
+@media (max-width: 660px) {
+    .dropzone__lead {
+        font-size: var(--fs-13);
+        padding: var(--sp-3) var(--sp-4);
+    }
+
+    /* 行改为「封面 + 主体」一行，操作区换到下一行 */
+    .item {
+        flex-wrap: wrap;
+    }
+
+    .item__body {
+        flex-basis: calc(100% - var(--cover) - var(--sp-3));
+    }
+
+    .item__ops {
+        flex-direction: row;
+        margin-left: auto;
+    }
+
+    .toolbar {
+        justify-content: center;
+    }
+
+    .toolbar__summary {
+        width: 100%;
+        text-align: center;
+    }
+
+    .toolbar__btns {
+        width: 100%;
+        margin-left: 0;
+        justify-content: center;
+    }
+}
+
+/* =========================================================================
+   12. 减少动效 / 高对比度
+   ========================================================================= */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+@media (prefers-contrast: more) {
+    :root {
+        --border: var(--text-3);
+        --border-strong: var(--text-2);
+    }
+}

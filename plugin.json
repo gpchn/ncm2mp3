@@ -1,0 +1,65 @@
+{
+  "main": "index.html",
+  "logo": "logo.png",
+  "title": "NCM 转 MP3",
+  "description": "把 ncm/qmc/kwm 等 38 种音频文件转换成 mp3/flac 文件，支持封面与标签保留、打包 zip、直接保存到文件夹",
+  "version": "3.0.1",
+  "explain": "NCM 等加密音乐文件转 MP3 / FLAC",
+  "copywriter": "NCM 转 MP3：批量解密网易云音乐本地文件，保留封面与标签",
+  "features": [
+    {
+      "code": "ncm2mp3",
+      "explain": "NCM 等加密音乐文件转 MP3 / FLAC",
+      "cmds": [
+        "ncm",
+        "ncm转mp3",
+        {
+          "type": "files",
+          "label": "NCM 转 MP3",
+          "fileType": "file",
+          "extensions": [
+            "ncm",
+            "kwm",
+            "uc",
+            "xm",
+            "tm0",
+            "tm2",
+            "tm3",
+            "tm6",
+            "qmc0",
+            "qmc2",
+            "qmc3",
+            "qmcflac",
+            "qmcogg",
+            "tkm",
+            "mggl",
+            "mflac",
+            "mflac0",
+            "mgg",
+            "mgg1",
+            "mgg0",
+            "cache",
+            "bkcmp3",
+            "bkcm4a",
+            "bkcflac",
+            "bkcwav",
+            "bkcape",
+            "bkcogg",
+            "bkcwma",
+            "mp3",
+            "flac",
+            "m4a",
+            "wav",
+            "ogg",
+            "666c6163",
+            "6d7033",
+            "6f6767",
+            "6d3461",
+            "776176"
+          ],
+          "maxLength": 200
+        }
+      ]
+    }
+  ]
+}
